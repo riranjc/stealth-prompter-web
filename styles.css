@@ -1,0 +1,266 @@
+:root {
+  --fs: 42px;
+  --lh: 1.45;
+  --pad: 32px;
+  --radius: 24px;
+  --bg: rgba(0, 0, 0, .72);
+  --text: #ffffff;
+  --cue: #ffd54a;
+  --guidePos: 33;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --accent: #4fc3f7;
+  --fw: 500;
+  --ui-scale: 1;
+  --bar-h: 36px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: transparent;
+  font-family: var(--ui);
+  user-select: none;
+}
+
+/* ---------- Window shell / shape ---------- */
+.shell {
+  position: absolute; inset: 0;
+  background: var(--bg);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-radius .2s ease;
+  outline: 1px solid rgba(255,255,255,.08);
+  outline-offset: -1px;
+}
+.shell.shape-rect    { --radius: 0px; }
+.shell.shape-pill    { --radius: 9999px; }
+.shell.shape-ellipse { border-radius: 50%; }
+.shell.shape-pill .content, .shell.shape-ellipse .content { padding-left: calc(var(--pad) + 9%); padding-right: calc(var(--pad) + 9%); }
+.shell.shape-ellipse .bar { left: 14%; right: 14%; top: 8%; border-radius: 999px; }
+.shell.shape-pill .bar { left: 6%; right: 6%; }
+.shell.panel-open { border-radius: 14px; }
+.shell.panel-open .bar { left: 0; right: 0; top: 0; border-radius: 0; }
+.shell.ghost { outline: none; }
+
+/* ---------- Control bar ---------- */
+.bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 20;
+  display: flex; align-items: center; gap: 2px;
+  padding: 5px 8px;
+  background: rgba(20, 22, 26, .88);
+  color: #e8e8e8; font-size: 13px;
+  opacity: 0; transform: translateY(-100%);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.bar, .panel { zoom: var(--ui-scale); }
+.shell.show-bar .bar, .shell.panel-open .bar { opacity: 1; transform: none; }
+.shell.ghost .bar { display: none; }
+.bar button {
+  -webkit-app-region: no-drag;
+  background: transparent; color: inherit; border: 0; border-radius: 6px;
+  min-width: 26px; height: 26px; padding: 0 6px;
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.bar button:hover { background: rgba(255,255,255,.12); }
+.bar button:focus-visible, .panel button:focus-visible, .panel select:focus-visible, .panel input:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+.bar button.on { background: var(--accent); color: #000; }
+.bar small { font-size: 10px; }
+.grip { -webkit-app-region: drag; cursor: grab; padding: 0 6px; color: #888; font-size: 16px; height: 26px; line-height: 26px; }
+.grip.grow { flex: 1; min-width: 10px; }
+.sep { width: 1px; height: 16px; background: rgba(255,255,255,.15); margin: 0 4px; }
+.label { min-width: 32px; text-align: center; font-variant-numeric: tabular-nums; }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; margin-right: 4px; white-space: nowrap; }
+.badge.ok  { color: #8be28b; background: rgba(80,200,80,.12); }
+.badge.bad { color: #ff8a80; background: rgba(255,80,80,.18); }
+
+/* ---------- Prompter stage ---------- */
+.stage { position: absolute; inset: 0 0 3px 0; cursor: pointer; }
+.scroller {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.shell.fade .scroller {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+.shell.mirror .scroller { transform: scaleX(-1); }
+.content {
+  padding: 0 var(--pad);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--fs);
+  line-height: var(--lh);
+  font-weight: var(--fw);
+  white-space: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+  overflow-wrap: anywhere;
+}
+.content::before { content: ""; display: block; height: calc(var(--guidePos) * 1vh); }
+.content::after  { content: ""; display: block; height: calc((100 - var(--guidePos)) * 1vh); }
+.content p { margin: 0 0 .7em; }
+.content .cue { display: block; color: var(--cue); font-size: .62em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.shell.align-center .content { text-align: center; }
+.shell.outline .content { text-shadow: 0 0 3px #000, 0 0 3px #000, 1px 1px 2px #000, -1px -1px 2px #000; }
+
+.guide {
+  position: absolute; left: 0; right: 0; pointer-events: none;
+  top: calc(var(--guidePos) * 1vh);
+  height: calc(var(--fs) * var(--lh));
+  background: rgba(255,255,255,.07);
+  border-left: 5px solid var(--accent);
+  display: none;
+}
+.shell.show-guide .guide { display: block; }
+
+.countdown {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  font-size: min(40vh, 160px); font-weight: 800; color: var(--accent);
+  background: rgba(0,0,0,.35); pointer-events: none;
+}
+.toast {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  background: rgba(20,22,26,.92); color: #fff; font-size: 12px;
+  padding: 6px 12px; border-radius: 999px; pointer-events: none;
+  white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis;
+}
+@media (max-width: 640px) { .toast { white-space: normal; text-align: center; width: max-content; border-radius: 14px; } }
+.hidden { display: none !important; }
+
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.06); }
+#progressFill { height: 100%; width: 0; background: var(--accent); }
+.shell.shape-ellipse .progress, .shell.shape-pill .progress { left: 20%; right: 20%; bottom: 6%; border-radius: 3px; }
+
+/* ---------- Panels ---------- */
+.panel {
+  position: absolute; inset: calc(var(--bar-h) * var(--ui-scale)) 0 0 0; z-index: 15;
+  background: rgba(18, 20, 24, .97); color: #e8e8e8;
+  display: flex; flex-direction: column; font-size: 13px;
+  user-select: text;
+}
+.panel-head, .panel-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.panel-foot { border-top: 1px solid rgba(255,255,255,.08); }
+.panel .flex { flex: 1; }
+.hint { color: #9a9a9a; font-size: 11px; }
+.panel button {
+  background: rgba(255,255,255,.1); color: #eee; border: 0; border-radius: 6px;
+  padding: 6px 12px; font: inherit; cursor: pointer;
+}
+.panel button:hover { background: rgba(255,255,255,.18); }
+.panel button.primary { background: var(--accent); color: #000; font-weight: 600; }
+#scriptInput {
+  flex: 1; margin: 0 12px; resize: none; border: 1px solid rgba(255,255,255,.12);
+  border-radius: 8px; background: #0d0f12; color: #f2f2f2; padding: 10px;
+  font: 14px/1.5 var(--ui);
+}
+.panel-body { flex: 1; overflow: auto; padding: 4px 12px 8px; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; align-content: start; }
+.field { display: flex; align-items: center; gap: 8px; }
+.field > span:first-child { flex: 0 0 132px; color: #bbb; }
+.field input[type=range] { flex: 1; min-width: 60px; accent-color: var(--accent); }
+.field select { flex: 1; background: #0d0f12; color: #eee; border: 1px solid #333; border-radius: 5px; padding: 3px; }
+.field input[type=color] { width: 40px; height: 22px; border: 0; background: none; padding: 0; }
+.field input[type=checkbox] { accent-color: var(--accent); }
+.field .val { width: 38px; text-align: right; color: #888; font-variant-numeric: tabular-nums; }
+.field.warn > span:first-child { color: #ffb3ab; }
+.shortcuts { font-size: 11px; line-height: 1.9; color: #9a9a9a; border-top: 1px solid rgba(255,255,255,.06); margin-top: 10px; padding-top: 8px; }
+.shortcuts kbd { background: #2a2d33; color: #ddd; border-radius: 4px; padding: 1px 5px; font-family: inherit; }
+
+/* ---------- Resize handles ---------- */
+.rh { position: fixed; z-index: 50; -webkit-app-region: no-drag; }
+.rh.n, .rh.s { left: 12px; right: 12px; height: 7px; cursor: ns-resize; }
+.rh.e, .rh.w { top: 12px; bottom: 12px; width: 7px; cursor: ew-resize; }
+.rh.n { top: 0; } .rh.s { bottom: 0; } .rh.e { right: 0; } .rh.w { left: 0; }
+.rh.ne, .rh.nw, .rh.se, .rh.sw { width: 14px; height: 14px; }
+.rh.ne { top: 0; right: 0; cursor: nesw-resize; }
+.rh.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.rh.nw { top: 0; left: 0; cursor: nwse-resize; }
+.rh.se { bottom: 0; right: 0; cursor: nwse-resize; }
+body.ghost .rh { display: none; }
+
+/* ---------- Voice control ---------- */
+#btnVoice { font-size: 12px; font-weight: 600; }
+.vu { display: none; width: 36px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; margin: 0 4px; }
+.vu i { display: block; height: 100%; width: 0; background: #9e9e9e; transition: width .06s linear; }
+.shell.voice-on .vu { display: inline-block; }
+.shell.voice-speaking .vu i { background: #66d17a; }
+.voice-dot { display: none; position: absolute; right: 12px; bottom: 12px; width: 10px; height: 10px; border-radius: 50%; background: #8a8a8a; box-shadow: 0 0 0 2px rgba(0,0,0,.35); pointer-events: none; transition: background .15s; }
+.shell.voice-on .voice-dot { display: block; }
+.shell.voice-speaking .voice-dot { background: #66d17a; }
+
+/* ---------- Mute ---------- */
+.bar button.mute-btn.on { background: #ff8a80; color: #000; }
+.shell.muted .voice-dot { background: #ff8a80; }
+.shell.muted .vu i { width: 0 !important; }
+
+/* ---------- Screen-share self-test ---------- */
+.cap-body { display: flex; flex-direction: column; gap: 8px; }
+.cap-frame { position: relative; align-self: center; max-width: 100%; line-height: 0; border: 1px solid #333; }
+.cap-frame img { max-width: 100%; max-height: 52vh; display: block; }
+.cap-box { position: absolute; display: none; border: 2px dashed #ff8a80; pointer-events: none; }
+#capVerdict { margin-left: 8px; white-space: normal; }
+
+/* ---------- Narrow windows: drop optional controls so the essentials stay reachable ----------
+   Kept at every width: grip, play, edit, settings, close. */
+@media (max-width: 640px) { .opt-min { display: none !important; } }
+@media (max-width: 560px) { .opt-font, .opt-vu { display: none !important; } }
+@media (max-width: 470px) { .opt-ghost, .opt-rewind { display: none !important; } }
+@media (max-width: 400px) { .opt-speed { display: none !important; } }
+@media (max-width: 330px) { .opt-voice, .opt-vu { display: none !important; } .bar button { min-width: 24px; padding: 0 4px; } }
+/* Never squash buttons into each other; optional ones are hidden above instead. */
+.bar > button, .bar > span { flex-shrink: 0; }
+/* Phones: finger-sized buttons need more room, so speed moves to Settings. */
+@media (max-width: 540px) { body.touch .opt-speed { display: none !important; } }
+@media (max-width: 360px) { body.touch .opt-voice { display: none !important; } }
+@media (max-width: 420px) {
+  .panel-head .hint { display: none; }
+  .form { grid-template-columns: 1fr; }
+  .field > span:first-child { flex-basis: 108px; }
+  .panel-foot { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar, .shell, .vu i, .voice-dot { transition: none; }
+}
+
+/* ---------- Web app / iPad ---------- */
+body.web { background: #000; }
+body.web .desktop-only { display: none !important; }
+body.web .bar { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+body.web .content { padding-left: max(var(--pad), env(safe-area-inset-left)); padding-right: max(var(--pad), env(safe-area-inset-right)); }
+.stage { touch-action: none; -webkit-tap-highlight-color: transparent; }
+/* Finger-sized controls (Apple recommends at least 44 pt) */
+body.touch { --bar-h: 54px; }
+body.touch .bar { padding-top: 5px; padding-bottom: 5px; gap: 4px; }
+body.touch .bar button { min-width: 44px; height: 44px; font-size: 19px; border-radius: 10px; }
+body.touch .bar small { font-size: 12px; }
+body.touch #btnVoice { font-size: 15px; }
+body.touch .label { min-width: 40px; font-size: 16px; }
+body.touch .vu { width: 48px; height: 8px; }
+body.touch .panel { font-size: 15px; }
+body.touch .panel button { padding: 11px 16px; border-radius: 10px; }
+body.touch .field { min-height: 40px; }
+body.touch .field select { padding: 8px; font-size: 15px; }
+body.touch .field input[type=checkbox] { width: 22px; height: 22px; }
+body.touch .field input[type=color] { width: 52px; height: 32px; }
+body.touch #scriptInput { font-size: 17px; }
+body.touch .toast { font-size: 15px; padding: 9px 16px; bottom: max(18px, env(safe-area-inset-bottom)); }
+body.touch .voice-dot { width: 14px; height: 14px; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
+body.touch .hint { font-size: 13px; }
+
+/* ---------- Follow my words ---------- */
+.content .w { transition: opacity .25s ease; }
+.shell.words-mode .content .w.said { opacity: .38; }
+.shell.words-mode .vu { display: none; }
+
+/* ---------- Picture-in-Picture (iPhone / iPad) ---------- */
+body:not(.web) .web-only { display: none !important; }
+#btnPip { font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+body.touch #btnPip { font-size: 15px; }
+#btnPip.busy { font-variant-numeric: tabular-nums; opacity: .85; }
+#btnPip.ready { box-shadow: inset 0 0 0 2px var(--accent); }
+/* The video that iOS floats in the PiP window. It has to be in the page, but nobody needs to see it here. */
+.pip-video { position: fixed; right: 0; bottom: 0; width: 64px; height: 36px; opacity: 0; pointer-events: none; z-index: -1; }

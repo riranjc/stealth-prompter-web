@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:">
+  <title>Stealth Prompter</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Web app / iPad Home Screen -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Prompter">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#000000">
+</head>
+<body>
+  <div id="shell" class="shell show-bar">
+    <!-- Control bar (auto-hides) -->
+    <div id="bar" class="bar">
+      <div class="grip desktop-only" title="Drag to move">⠿</div>
+      <button aria-label="Play / pause" id="btnPlay" title="Play / pause (Space · Ctrl+Alt+P)">▶</button>
+      <button aria-label="Back to top" id="btnRewind" class="opt-rewind" title="Back to top (Home · Ctrl+Alt+R)">⟲</button>
+      <span class="sep opt-speed"></span>
+      <button aria-label="Slower" id="btnSlower" class="opt-speed" title="Slower (↓ · Ctrl+Alt+D)">−</button>
+      <span id="speedLabel" class="label opt-speed" title="Scroll speed">5.0</span>
+      <button aria-label="Faster" id="btnFaster" class="opt-speed" title="Faster (↑ · Ctrl+Alt+U)">+</button>
+      <span class="sep opt-voice"></span>
+      <button aria-label="Voice control: scroll only while you speak" id="btnVoice" class="opt-voice" title="Voice control: scroll only while you speak (V · Ctrl+Alt+V)">Mic</button>
+      <button aria-label="Mute mic: text holds still while muted" id="btnMute" class="opt-mute mute-btn" title="Mute mic: text holds still while muted (M · Ctrl+Alt+M)" aria-pressed="false">🔇</button>
+      <button aria-label="Picture-in-Picture: float the prompter over your camera" id="btnPip" class="web-only pip-btn hidden" title="Picture-in-Picture: float the prompter over your camera or another app (P)">PiP</button>
+      <span class="vu opt-vu" title="Microphone level — the bar turns green when your voice is detected"><i id="vuFill"></i></span>
+      <span class="sep opt-font"></span>
+      <button aria-label="Smaller text" id="btnFontDown" class="opt-font" title="Smaller text (-)">A<small>−</small></button>
+      <button aria-label="Larger text" id="btnFontUp" class="opt-font" title="Larger text (+)">A<small>+</small></button>
+      <div class="grip grow" title="Drag to move"></div>
+      <span id="shieldBadge" class="badge ok desktop-only" role="status" title="Capture protection status">● Hidden</span>
+      <button aria-label="Edit script" id="btnEdit" title="Edit script (E)">✎</button>
+      <button aria-label="Settings" id="btnSettings" title="Settings (S)">⚙</button>
+      <button aria-label="Click-through mode" id="btnGhost" class="desktop-only opt-ghost" title="Click-through mode (Ctrl+Alt+T to exit)">◌</button>
+      <button aria-label="Minimise" id="btnMin" class="desktop-only opt-min" title="Minimise">–</button>
+      <button class="desktop-only" aria-label="Quit" id="btnClose" title="Quit">✕</button>
+    </div>
+
+    <!-- Prompter -->
+    <div id="stage" class="stage">
+      <div id="scroller" class="scroller"><div id="content" class="content"></div></div>
+      <div id="guide" class="guide"></div>
+      <div id="countdown" class="countdown hidden"></div>
+      <div class="voice-dot" title="Green: you are speaking, text scrolls. Grey: paused."></div>
+      <div id="toast" class="toast hidden"></div>
+    </div>
+    <div class="progress"><div id="progressFill"></div></div>
+
+    <!-- Script editor -->
+    <div id="editor" class="panel hidden">
+      <div class="panel-head">
+        <strong>Script</strong>
+        <span class="hint">Blank line = new paragraph · line starting with # = cue/section · saves as you type</span>
+      </div>
+      <textarea id="scriptInput" spellcheck="true" aria-label="Script text"></textarea>
+      <div class="panel-foot">
+        <button id="btnOpen">Open .txt…</button>
+        <button id="btnSaveAs">Save as…</button>
+        <span id="wordCount" class="hint"></span>
+        <span class="flex"></span>
+        <button id="btnEditDone" class="primary">Done</button>
+      </div>
+    </div>
+
+    <!-- Capture self-test result -->
+    <div id="capPanel" class="panel hidden">
+      <div class="panel-head"><strong>Screen-share test</strong><span id="capVerdict" class="hint"></span></div>
+      <div class="panel-body cap-body">
+        <div class="cap-frame"><img id="capImg" alt="What a screen share would show"><div id="capBox" class="cap-box"></div></div>
+        <p class="hint">This is your screen as a capture app sees it. The dashed box marks where the prompter is. If you can read your script inside the box, other people can too: use a second screen, share a single window instead of the whole screen, or switch to Windows 11.</p>
+      </div>
+      <div class="panel-foot"><button id="btnCapAgain">Run again</button><span class="flex"></span><button id="btnCapDone" class="primary">Done</button></div>
+    </div>
+
+    <!-- Settings -->
+    <div id="settingsPanel" class="panel hidden">
+      <div class="panel-head"><strong>Settings</strong></div>
+      <div class="panel-body">
+        <div id="settingsForm" class="form"></div>
+        <div id="shortcutList" class="shortcuts"></div>
+      </div>
+      <div class="panel-foot">
+        <button id="btnReset">Reset to defaults</button>
+        <button class="desktop-only" id="btnCapTest" title="Capture your screen the way Zoom/Teams/Meet would and show the result">Test screen-share hiding</button>
+        <span class="flex"></span>
+        <button id="btnSettingsDone" class="primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resize handles (all edges and corners) -->
+  <div class="desktop-only rh n"  data-edge="n"></div>
+  <div class="desktop-only rh s"  data-edge="s"></div>
+  <div class="desktop-only rh e"  data-edge="e"></div>
+  <div class="desktop-only rh w"  data-edge="w"></div>
+  <div class="desktop-only rh ne" data-edge="ne"></div>
+  <div class="desktop-only rh nw" data-edge="nw"></div>
+  <div class="desktop-only rh se" data-edge="se"></div>
+  <div class="desktop-only rh sw" data-edge="sw"></div>
+
+  <!-- Source for the Picture-in-Picture window (the scrolling script as a video, made on the device) -->
+  <video id="pipVideo" class="pip-video" muted playsinline webkit-playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+
+  <script src="voice-detect.js"></script>
+  <script src="word-tracker.js"></script>
+  <script src="pip.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
